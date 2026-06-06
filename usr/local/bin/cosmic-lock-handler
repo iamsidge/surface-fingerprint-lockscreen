@@ -1,0 +1,13 @@
+#!/bin/bash
+# Look up our logind session path at runtime
+SESSION_ID=$(loginctl show-user "$USER" --property=Sessions --value | awk '{print $1}')
+SESSION_PATH="/org/freedesktop/login1/session/${SESSION_ID}"
+
+dbus-monitor --system \
+    "type='signal',interface='org.freedesktop.login1.Session',member='Lock',path=${SESSION_PATH}" \
+    2>/dev/null | \
+while IFS= read -r line; do
+    if [[ "$line" == *"member=Lock"* ]]; then
+        pgrep -x swaylock >/dev/null || /usr/bin/swaylock -f
+    fi
+done
